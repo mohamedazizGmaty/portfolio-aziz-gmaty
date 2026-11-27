@@ -135,36 +135,45 @@
       formMessages = $(".form-message");
     contactForm.validate({
       submitHandler: function (form) {
+        const submitBtn = $(form).find('button[type="submit"]');
+        submitBtn.prop("disabled", true).addClass("opacity-75");
+        formMessages
+          .removeClass("error text-danger success text-success")
+          .addClass("text-info mt-3")
+          .text("Sending message...");
+
         $.ajax({
           type: "POST",
           url: form.action,
           data: $(form).serialize(),
+          dataType: "json",
+          headers: {
+            "Accept": "application/json"
+          }
         })
           .done(function (response) {
-            console.log(response);
             formMessages
-              .removeClass("error text-danger")
+              .removeClass("error text-danger text-info")
               .addClass("success text-success mt-3")
-              .text(response);
-            // Clear the form.
+              .text("Thank you! Your message has been sent successfully.");
             form.reset();
+            submitBtn.prop("disabled", false).removeClass("opacity-75");
           })
           .fail(function (data) {
-            // Make sure that the formMessages div has the 'error' class.
             formMessages
-              .removeClass("success text-success")
+              .removeClass("success text-success text-info")
               .addClass("error text-danger mt-3");
-            // Set the message text.
 
-            console.log(data.responseText);
-
-            if (data.responseText !== "") {
+            if (data.responseJSON && data.responseJSON.message) {
+              formMessages.text(data.responseJSON.message);
+            } else if (data.responseText && data.responseText.length < 200) {
               formMessages.text(data.responseText);
             } else {
               formMessages.text(
-                "Oops! An error occured and your message could not be sent."
+                "Oops! An error occurred and your message could not be sent. Please email me directly at azizgmaty@gmail.com."
               );
             }
+            submitBtn.prop("disabled", false).removeClass("opacity-75");
           });
       },
     });
